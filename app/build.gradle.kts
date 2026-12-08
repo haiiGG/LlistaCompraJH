@@ -50,9 +50,15 @@ dependencies {
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.auth)
     implementation(libs.googleid)
+    // Retrofit per parlar amb TheMealDB i Gson per convertir el JSON
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+    // Coil per carregar les imatges de les receptes
+    implementation(libs.coil.compose)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
