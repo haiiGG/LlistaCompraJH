@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.exceptions.ClearCredentialException
+import com.example.llistadelacompraJH.recipes.ui.RecipesScreen
 import com.example.llistadelacompraJH.ui.screens.HomeScreen
 import com.example.llistadelacompraJH.ui.screens.LoginScreen
 import com.example.llistadelacompraJH.ui.screens.ShoppingListScreen
@@ -127,6 +128,9 @@ private fun ShoppingListsApp(userId: String, email: String?, onSignOut: () -> Un
                         selectedListId = list.id
                     }
                 )
+                AppDestinations.RECIPES -> RecipesScreen(
+                    modifier = Modifier.padding(innerPadding)
+                )
                 AppDestinations.PROFILE -> Column(
                     modifier = Modifier.padding(innerPadding).padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -158,6 +162,7 @@ enum class AppDestinations(
     val icon: Int,
 ) {
     HOME("Home", R.drawable.ic_home),
+    RECIPES("Recetas", R.drawable.ic_recipe),
     FAVORITES("Favorites", R.drawable.ic_favorite),
     PROFILE("Perfil", R.drawable.ic_account_box),
 }
