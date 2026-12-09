@@ -129,6 +129,7 @@ private fun ShoppingListsApp(userId: String, email: String?, onSignOut: () -> Un
                     }
                 )
                 AppDestinations.RECIPES -> RecipesScreen(
+                    userId = userId,
                     modifier = Modifier.padding(innerPadding)
                 )
                 AppDestinations.PROFILE -> Column(

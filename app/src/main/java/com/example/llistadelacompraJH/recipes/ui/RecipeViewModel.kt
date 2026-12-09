@@ -9,10 +9,12 @@ import androidx.lifecycle.viewModelScope
 import com.example.llistadelacompraJH.recipes.data.RecipeRepository
 import com.example.llistadelacompraJH.recipes.logic.MenuGenerator
 import com.example.llistadelacompraJH.recipes.model.Allergen
+import com.example.llistadelacompraJH.recipes.model.CostEstimate
 import com.example.llistadelacompraJH.recipes.model.DietPreference
 import com.example.llistadelacompraJH.recipes.model.GeneratedPlan
 import com.example.llistadelacompraJH.recipes.model.MaxTime
 import com.example.llistadelacompraJH.recipes.model.MenuMode
+import com.example.llistadelacompraJH.recipes.model.Recipe
 import com.example.llistadelacompraJH.recipes.model.RecipeFilters
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -29,6 +31,10 @@ import java.io.IOException
 sealed interface RecipesStep {
     data object Form : RecipesStep
     data object Results : RecipesStep
+
+    // Detall d'una recepta concreta. Guardem la recepta i el seu cost per no
+    // haver de tornar a calcular-lo quan l'usuari obre i tanca el detall.
+    data class Detail(val recipe: Recipe, val cost: CostEstimate) : RecipesStep
 }
 
 /**
@@ -132,6 +138,15 @@ class RecipeViewModel(
     fun goToForm() {
         step = RecipesStep.Form
         uiState = RecipesUiState.Idle
+    }
+
+    fun openDetail(recipe: Recipe, cost: CostEstimate) {
+        step = RecipesStep.Detail(recipe, cost)
+    }
+
+    fun closeDetail() {
+        // Tornem als resultats que ja teníem calculats.
+        step = RecipesStep.Results
     }
 
     /**

@@ -76,6 +76,7 @@ fun RecipeResultsScreen(
             is RecipesUiState.Success -> PlanContent(
                 plan = state.plan,
                 filters = state.filters,
+                onRecipeClick = viewModel::openDetail,
                 onEditFilters = viewModel::goToForm
             )
         }
@@ -86,6 +87,7 @@ fun RecipeResultsScreen(
 private fun PlanContent(
     plan: GeneratedPlan,
     filters: RecipeFilters,
+    onRecipeClick: (Recipe, CostEstimate) -> Unit,
     onEditFilters: () -> Unit
 ) {
     LazyColumn(
@@ -104,20 +106,34 @@ private fun PlanContent(
         when (plan) {
             is GeneratedPlan.Single -> {
                 item {
-                    RecipeResultCard(plan.recipe, plan.cost)
+                    RecipeResultCard(
+                        recipe = plan.recipe,
+                        cost = plan.cost,
+                        onClick = { onRecipeClick(plan.recipe, plan.cost) }
+                    )
                 }
             }
 
             is GeneratedPlan.Daily -> {
                 item {
-                    DayBlock(plan.menu, filters.persons, showTitle = false)
+                    DayBlock(
+                        day = plan.menu,
+                        persons = filters.persons,
+                        showTitle = false,
+                        onRecipeClick = onRecipeClick
+                    )
                 }
             }
 
             is GeneratedPlan.Weekly -> {
                 plan.days.forEach { day ->
                     item(key = "day-${day.dayNumber}") {
-                        DayBlock(day, filters.persons, showTitle = true)
+                        DayBlock(
+                            day = day,
+                            persons = filters.persons,
+                            showTitle = true,
+                            onRecipeClick = onRecipeClick
+                        )
                     }
                 }
             }
@@ -147,7 +163,8 @@ private fun PlanContent(
 private fun DayBlock(
     day: DayMenu,
     persons: Int,
-    showTitle: Boolean
+    showTitle: Boolean,
+    onRecipeClick: (Recipe, CostEstimate) -> Unit
 ) {
     // Guardem els costs per no recalcular-los a cada recomposició.
     val breakfast = remember(day.breakfast.id, persons) {
@@ -184,9 +201,9 @@ private fun DayBlock(
             fontWeight = FontWeight.SemiBold
         )
 
-        MealSlot("Desayuno", day.breakfast, breakfast)
-        MealSlot("Comida", day.lunch, lunch)
-        MealSlot("Cena", day.dinner, dinner)
+        MealSlot("Desayuno", day.breakfast, breakfast, onRecipeClick)
+        MealSlot("Comida", day.lunch, lunch, onRecipeClick)
+        MealSlot("Cena", day.dinner, dinner, onRecipeClick)
     }
 }
 
@@ -194,7 +211,8 @@ private fun DayBlock(
 private fun MealSlot(
     label: String,
     recipe: Recipe,
-    cost: CostEstimate
+    cost: CostEstimate,
+    onRecipeClick: (Recipe, CostEstimate) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
@@ -203,7 +221,11 @@ private fun MealSlot(
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary
         )
-        RecipeResultCard(recipe, cost)
+        RecipeResultCard(
+            recipe = recipe,
+            cost = cost,
+            onClick = { onRecipeClick(recipe, cost) }
+        )
     }
 }
 

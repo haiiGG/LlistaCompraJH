@@ -28,11 +28,16 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecipesScreen(
+    userId: String,
     modifier: Modifier = Modifier,
     viewModel: RecipeViewModel = viewModel()
 ) {
-    BackHandler(enabled = viewModel.step == RecipesStep.Results) {
-        viewModel.goToForm()
+    BackHandler(enabled = viewModel.step != RecipesStep.Form) {
+        if (viewModel.step is RecipesStep.Detail) {
+            viewModel.closeDetail()
+        } else {
+            viewModel.goToForm()
+        }
     }
 
     Scaffold(
@@ -46,11 +51,20 @@ fun RecipesScreen(
                     )
                 },
                 navigationIcon = {
-                    if (viewModel.step == RecipesStep.Results) {
-                        IconButton(onClick = viewModel::goToForm) {
+                    when (viewModel.step) {
+                        RecipesStep.Form -> Unit
+
+                        RecipesStep.Results -> IconButton(onClick = viewModel::goToForm) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Volver"
+                            )
+                        }
+
+                        is RecipesStep.Detail -> IconButton(onClick = viewModel::closeDetail) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Volver a los resultados"
                             )
                         }
                     }
@@ -64,7 +78,7 @@ fun RecipesScreen(
     ) { innerPadding ->
         val contentModifier = Modifier.padding(innerPadding)
 
-        when (viewModel.step) {
+        when (val step = viewModel.step) {
             RecipesStep.Form -> RecipeFormScreen(
                 viewModel = viewModel,
                 modifier = contentModifier
@@ -72,6 +86,14 @@ fun RecipesScreen(
 
             RecipesStep.Results -> RecipeResultsScreen(
                 viewModel = viewModel,
+                modifier = contentModifier
+            )
+
+            is RecipesStep.Detail -> RecipeDetailScreen(
+                recipe = step.recipe,
+                cost = step.cost,
+                userId = userId,
+                onBack = viewModel::closeDetail,
                 modifier = contentModifier
             )
         }

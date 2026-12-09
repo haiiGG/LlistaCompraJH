@@ -324,10 +324,20 @@ private fun ProductRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Checkbox(checked = product.comprat, onCheckedChange = null)
-            Text(
-                text = product.nom,
-                textDecoration = if (product.comprat) TextDecoration.LineThrough else null
-            )
+            Column {
+                Text(
+                    text = product.nom,
+                    textDecoration = if (product.comprat) TextDecoration.LineThrough else null
+                )
+                if (product.mesura.isNotBlank()) {
+                    Text(
+                        text = product.mesura,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textDecoration = if (product.comprat) TextDecoration.LineThrough else null
+                    )
+                }
+            }
         }
         if (categories.isNotEmpty()) {
             CategoryMenu(categories, onCategorySelected) { open ->

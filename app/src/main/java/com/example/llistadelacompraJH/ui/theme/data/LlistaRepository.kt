@@ -134,6 +134,99 @@ class LlistaRepository {
             .addOnFailureListener { onFailure(it) }
     }
 
+    /**
+     * Afegeix diversos productes (per exemple, els ingredients d'una recepta)
+     * a una llista existent.
+     *
+     * Abans de desar res mirem els productes que ja hi ha a la llista per no
+     * duplicar-los. Si no existeix la categoria "Recetas", la creem, i si ja
+     * existeix la reutilitzem.
+     */
+    fun afegirProductes(
+        listId: String,
+        productes: List<ProducteNou>,
+        onSuccess: (afegits: Int, omesos: Int) -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        val itemsRef = items(listId)
+        val categoriesRef = categories(listId)
+
+        itemsRef.get()
+            .addOnSuccessListener { itemsSnapshot ->
+                categoriesRef.get()
+                    .addOnSuccessListener { categoriesSnapshot ->
+                        try {
+                            val nomsExistents = itemsSnapshot.documents
+                                .mapNotNull { it.toObject(Producte::class.java)?.nom }
+                                .map { normalitzarNom(it) }
+                                .toSet()
+
+                            // Primer mirem què s'ha d'afegir i què ja hi era.
+                            val nous = mutableListOf<ProducteNou>()
+                            var omesos = 0
+                            productes.forEach { producte ->
+                                val clau = normalitzarNom(producte.nom)
+                                if (clau.isEmpty()) return@forEach
+                                val repetit = clau in nomsExistents ||
+                                    nous.any { normalitzarNom(it.nom) == clau }
+                                if (repetit) {
+                                    omesos++
+                                } else {
+                                    nous += producte
+                                }
+                            }
+
+                            // Si no hi ha res nou, no cal crear cap categoria.
+                            if (nous.isEmpty()) {
+                                onSuccess(0, omesos)
+                                return@addOnSuccessListener
+                            }
+
+                            val batch = db.batch()
+                            val categoriaRecetas = categoriesSnapshot.documents
+                                .mapNotNull { it.toObject(Categoria::class.java)?.copy(id = it.id) }
+                                .firstOrNull { normalitzarNom(it.nom) == "recetas" }
+
+                            val categoryId = categoriaRecetas?.id ?: run {
+                                val novaCategoria = categoriesRef.document()
+                                batch.set(novaCategoria, mapOf("nom" to "Recetas"))
+                                novaCategoria.id
+                            }
+
+                            nous.forEach { producte ->
+                                val document = itemsRef.document()
+                                batch.set(
+                                    document,
+                                    mapOf(
+                                        "nom" to producte.nom,
+                                        "comprat" to false,
+                                        "categoryId" to categoryId,
+                                        "mesura" to producte.mesura,
+                                        "quantitat" to producte.quantitat
+                                    )
+                                )
+                            }
+
+                            batch.commit()
+                                .addOnSuccessListener { onSuccess(nous.size, omesos) }
+                                .addOnFailureListener { onFailure(it) }
+                        } catch (failure: Exception) {
+                            onFailure(failure)
+                        }
+                    }
+                    .addOnFailureListener { onFailure(it) }
+            }
+            .addOnFailureListener { onFailure(it) }
+    }
+
+    private fun normalitzarNom(nom: String): String {
+        val senseAccents = java.text.Normalizer.normalize(
+            nom.trim().lowercase(),
+            java.text.Normalizer.Form.NFD
+        ).replace("\\p{M}+".toRegex(), "")
+        return senseAccents.replace("\\s+".toRegex(), " ").trim()
+    }
+
     private fun listDocument(listId: String) = db.collection("lists").document(listId)
 
     private fun items(listId: String) = listDocument(listId).collection("items")
@@ -160,3 +253,13 @@ class LlistaRepository {
         awaitClose { listenerRegistration.remove() }
     }
 }
+
+/**
+ * Producte nou que volem afegir a una llista des de fora de la pantalla
+ * de la llista (per exemple, des d'una recepta).
+ */
+data class ProducteNou(
+    val nom: String,
+    val mesura: String = "",
+    val quantitat: Int = 1
+)
