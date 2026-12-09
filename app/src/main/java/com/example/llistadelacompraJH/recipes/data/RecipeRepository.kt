@@ -2,6 +2,9 @@ package com.example.llistadelacompraJH.recipes.data
 
 import com.example.llistadelacompraJH.recipes.model.MealSummary
 import com.example.llistadelacompraJH.recipes.model.Recipe
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -89,9 +92,21 @@ class RecipeRepository(
     /**
      * Retorna els detalls de diverses receptes.
      * Treiem els ids repetits per no demanar el mateix dues vegades.
+     *
+     * Les demanem en grups petits i en paral·lel: així un menú setmanal no
+     * triga massa, però tampoc enviem 30 peticions de cop a l'API gratuïta.
      */
-    suspend fun getRecipes(ids: List<String>): List<Recipe> {
-        return ids.distinct().mapNotNull { getRecipeById(it) }
+    suspend fun getRecipes(ids: List<String>): List<Recipe> = coroutineScope {
+        val resultat = mutableListOf<Recipe>()
+
+        for (chunk in ids.distinct().chunked(8)) {
+            val receptes = chunk
+                .map { id -> async { getRecipeById(id) } }
+                .awaitAll()
+            resultat += receptes.filterNotNull()
+        }
+
+        resultat
     }
 
     /**

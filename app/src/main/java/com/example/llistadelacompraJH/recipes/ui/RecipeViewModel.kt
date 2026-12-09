@@ -7,13 +7,16 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.llistadelacompraJH.recipes.data.RecipeRepository
+import com.example.llistadelacompraJH.recipes.logic.MenuGenerator
 import com.example.llistadelacompraJH.recipes.model.Allergen
 import com.example.llistadelacompraJH.recipes.model.DietPreference
+import com.example.llistadelacompraJH.recipes.model.GeneratedPlan
 import com.example.llistadelacompraJH.recipes.model.MaxTime
-import com.example.llistadelacompraJH.recipes.model.MealSummary
 import com.example.llistadelacompraJH.recipes.model.MenuMode
 import com.example.llistadelacompraJH.recipes.model.RecipeFilters
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 import java.io.IOException
 
@@ -34,7 +37,7 @@ sealed interface RecipesStep {
 sealed interface RecipesUiState {
     data object Idle : RecipesUiState
     data object Loading : RecipesUiState
-    data class Success(val recipes: List<MealSummary>, val filters: RecipeFilters) : RecipesUiState
+    data class Success(val plan: GeneratedPlan, val filters: RecipeFilters) : RecipesUiState
     data class Error(val message: String) : RecipesUiState
 }
 
@@ -42,9 +45,8 @@ sealed interface RecipesUiState {
  * ViewModel de la secció "Recetas".
  *
  * Guarda les respostes del formulari i s'encarrega de demanar receptes
- * a TheMealDB. De moment (Fase 4) la generació és bàsica: agafa receptes
- * reals de l'API segons la preferència. A les fases 5 i 6 hi afegirem
- * els filtres complets, el cost i els menús diari/setmanal.
+ * a TheMealDB. A partir de la Fase 5 també aplica els filtres reals i
+ * calcula el cost aproximat de cada recepta i de cada menú.
  */
 class RecipeViewModel(
     private val repository: RecipeRepository = RecipeRepository()
@@ -170,11 +172,15 @@ class RecipeViewModel(
 
         viewModelScope.launch {
             try {
-                val recipes = loadRecipesFor(filters)
-                uiState = if (recipes.isEmpty()) {
-                    RecipesUiState.Error("No se han encontrado recetas con esos criterios.")
+                // El filtratge i el càlcul de costs són treball de CPU: els
+                // fem fora del fil principal perquè la pantalla no es bloquegi.
+                val plan = withContext(Dispatchers.Default) {
+                    MenuGenerator(repository).generate(filters)
+                }
+                uiState = if (plan == null) {
+                    RecipesUiState.Error(emptyMessageFor(filters))
                 } else {
-                    RecipesUiState.Success(recipes, filters)
+                    RecipesUiState.Success(plan, filters)
                 }
             } catch (failure: Exception) {
                 Log.w("Recetas", "Error generando recetas", failure)
@@ -183,30 +189,12 @@ class RecipeViewModel(
         }
     }
 
-    /**
-     * Carrega receptes segons la preferència.
-     *
-     * És una versió senzilla per a la Fase 4: triem la categoria o àrea que
-     * millor encaixa. A la Fase 5 hi afegirem el filtratge real d'al·lèrgens,
-     * aliments no desitjats i pressupost.
-     */
-    private suspend fun loadRecipesFor(filters: RecipeFilters): List<MealSummary> {
-        val summaries = when (filters.preference) {
-            DietPreference.VEGETARIAN -> repository.summariesByCategory("Vegetarian")
-            DietPreference.VEGAN -> repository.summariesByCategory("Vegan")
-            DietPreference.MEDITERRANEAN -> repository.summariesByArea("Italian")
-            DietPreference.HIGH_PROTEIN -> repository.summariesByCategory("Chicken")
-            DietPreference.HEALTHY -> repository.summariesByCategory("Seafood")
-            DietPreference.NONE -> repository.summariesByCategory("Miscellaneous")
+    private fun emptyMessageFor(filters: RecipeFilters): String {
+        return if (filters.mode == MenuMode.INDIVIDUAL) {
+            "No se han encontrado recetas que cumplan esos criterios. Prueba a quitar alguna alergia o preferencia."
+        } else {
+            "No hay suficientes recetas para montar el menú con esos criterios. Prueba a quitar filtros."
         }
-
-        // Per al menú individual en mostrem poques; per als altres, una mica més.
-        val limit = when (filters.mode) {
-            MenuMode.INDIVIDUAL -> 4
-            MenuMode.DAILY -> 6
-            MenuMode.WEEKLY -> 12
-        }
-        return summaries.shuffled().take(limit)
     }
 
     private fun messageFor(failure: Exception): String {

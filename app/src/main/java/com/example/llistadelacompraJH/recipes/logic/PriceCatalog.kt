@@ -34,8 +34,13 @@ object PriceCatalog {
         PriceEntry(listOf("patata", "patatas", "potato", "potatoes"), 0.15, MeasureUnit.GRAMS),
         PriceEntry(listOf("huevo", "huevos", "egg", "eggs"), 0.20, MeasureUnit.UNITS),
         PriceEntry(listOf("pollo", "chicken"), 0.70, MeasureUnit.GRAMS),
+        PriceEntry(listOf("pavo", "turkey"), 0.75, MeasureUnit.GRAMS),
+        PriceEntry(listOf("cordero", "lamb"), 1.10, MeasureUnit.GRAMS),
         PriceEntry(listOf("ternera", "beef", "vaca"), 1.20, MeasureUnit.GRAMS),
         PriceEntry(listOf("cerdo", "pork"), 0.60, MeasureUnit.GRAMS),
+        PriceEntry(listOf("jamon", "ham"), 0.80, MeasureUnit.GRAMS),
+        PriceEntry(listOf("bacon", "panceta"), 0.70, MeasureUnit.GRAMS),
+        PriceEntry(listOf("salchicha", "salchichas", "sausage", "sausages"), 0.60, MeasureUnit.GRAMS),
         PriceEntry(listOf("salmon", "salmonete"), 1.10, MeasureUnit.GRAMS),
         PriceEntry(listOf("atun", "tuna"), 0.90, MeasureUnit.GRAMS),
         PriceEntry(listOf("pescado", "fish", "cod", "bacalao"), 0.95, MeasureUnit.GRAMS),
@@ -58,7 +63,8 @@ object PriceCatalog {
         PriceEntry(listOf("zanahoria", "zanahorias", "carrot", "carrots"), 0.12, MeasureUnit.GRAMS),
         PriceEntry(listOf("calabacin", "calabacines", "courgette", "zucchini"), 0.20, MeasureUnit.GRAMS),
         PriceEntry(listOf("berenjena", "berenjenas", "aubergine", "eggplant"), 0.25, MeasureUnit.GRAMS),
-        PriceEntry(listOf("pimiento", "pimientos", "bell pepper", "red pepper", "green pepper"), 0.30, MeasureUnit.GRAMS),
+        PriceEntry(listOf("pimiento", "pimientos", "bell pepper", "red pepper", "green pepper", "pepper"), 0.30, MeasureUnit.GRAMS),
+        PriceEntry(listOf("pimienta negra", "black pepper", "peppercorn", "pimienta"), 0.80, MeasureUnit.GRAMS),
         PriceEntry(listOf("lenteja", "lentejas", "lentil", "lentils"), 0.20, MeasureUnit.GRAMS),
         PriceEntry(listOf("garbanzo", "garbanzos", "chickpea", "chickpeas"), 0.18, MeasureUnit.GRAMS),
         PriceEntry(listOf("judia", "judias", "bean", "beans"), 0.18, MeasureUnit.GRAMS),
@@ -71,10 +77,13 @@ object PriceCatalog {
         PriceEntry(listOf("naranja", "naranjas", "orange", "oranges"), 0.25, MeasureUnit.GRAMS),
         PriceEntry(listOf("miel", "honey"), 0.80, MeasureUnit.GRAMS),
         PriceEntry(listOf("chocolate"), 0.90, MeasureUnit.GRAMS),
-        PriceEntry(listOf("nuez", "nueces", "walnut", "walnuts", "almond", "almonds"), 1.50, MeasureUnit.GRAMS),
+        PriceEntry(listOf("nuez", "nueces", "walnut", "walnuts", "almond", "almonds", "peanut", "peanuts"), 1.50, MeasureUnit.GRAMS),
         PriceEntry(listOf("vinagre", "vinegar"), 0.30, MeasureUnit.MILLILITRES),
         PriceEntry(listOf("salsa de soja", "soy sauce"), 0.50, MeasureUnit.MILLILITRES),
-        PriceEntry(listOf("caldo", "stock", "broth"), 0.30, MeasureUnit.MILLILITRES),
-        PriceEntry(listOf("leche de coco", "coconut milk"), 0.40, MeasureUnit.MILLILITRES)
+        PriceEntry(listOf("caldo", "stock", "broth", "chicken stock", "beef stock", "vegetable stock"), 0.30, MeasureUnit.MILLILITRES),
+        PriceEntry(listOf("leche de coco", "coconut milk"), 0.40, MeasureUnit.MILLILITRES),
+        // L'aigua de l'aixeta té un cost pràcticament zero. Ho posem explícitament
+        // perquè moltes receptes la inclouen i no volem que el cost surti incomplet.
+        PriceEntry(listOf("agua", "water"), 0.0, MeasureUnit.MILLILITRES)
     )
 }

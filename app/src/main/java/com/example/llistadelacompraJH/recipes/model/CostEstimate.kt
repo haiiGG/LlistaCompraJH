@@ -11,5 +11,7 @@ data class CostEstimate(
     val total: Double,
     val isComplete: Boolean,
     val unknownIngredients: List<String>,
-    val persons: Int
+    val persons: Int,
+    // Indica si hem hagut d'estimar alguna quantitat (per exemple "al gusto").
+    val usedEstimates: Boolean = false
 )

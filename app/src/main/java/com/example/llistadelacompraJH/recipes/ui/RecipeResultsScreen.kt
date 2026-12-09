@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -17,20 +16,26 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.llistadelacompraJH.recipes.logic.CostCalculator
+import com.example.llistadelacompraJH.recipes.model.CostEstimate
+import com.example.llistadelacompraJH.recipes.model.DayMenu
 import com.example.llistadelacompraJH.recipes.model.DietPreference
+import com.example.llistadelacompraJH.recipes.model.GeneratedPlan
 import com.example.llistadelacompraJH.recipes.model.MenuMode
+import com.example.llistadelacompraJH.recipes.model.Recipe
 import com.example.llistadelacompraJH.recipes.model.RecipeFilters
-import com.example.llistadelacompraJH.recipes.ui.components.RecipePreviewCard
+import com.example.llistadelacompraJH.recipes.ui.components.RecipeResultCard
 
 /**
- * Pantalla de resultats de la Fase 4.
+ * Pantalla de resultats.
  *
- * De moment mostra la llista de receptes que ha tornat l'API.
- * A les fases 5 i 6 hi afegirem el cost, els filtres aplicats, el detall
- * i l'organització per dies i menjades.
+ * Mostra una recepta, un menú d'un dia o un menú de 7 dies, sempre amb el
+ * cost orientatiu i amb un avís clar quan el cost no és complet.
  */
 @Composable
 fun RecipeResultsScreen(
@@ -51,7 +56,7 @@ fun RecipeResultsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 CircularProgressIndicator()
-                Text("Buscando recetas…")
+                Text("Buscando recetas y calculando el coste…")
             }
 
             is RecipesUiState.Error -> Column(
@@ -68,38 +73,137 @@ fun RecipeResultsScreen(
                 }
             }
 
-            is RecipesUiState.Success -> LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                item {
-                    SummaryCard(state.filters)
-                }
+            is RecipesUiState.Success -> PlanContent(
+                plan = state.plan,
+                filters = state.filters,
+                onEditFilters = viewModel::goToForm
+            )
+        }
+    }
+}
 
-                item {
-                    Text(
-                        text = "Versión de prueba: el filtrado completo (alérgenos, alimentos no deseados y coste) " +
-                            "y la organización por días se aplicarán en las siguientes fases.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+@Composable
+private fun PlanContent(
+    plan: GeneratedPlan,
+    filters: RecipeFilters,
+    onEditFilters: () -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            SummaryCard(filters)
+        }
 
-                items(state.recipes, key = { it.id }) { recipe ->
-                    RecipePreviewCard(recipe)
-                }
+        item {
+            CostStatusCard(plan.cost(), filters.budget)
+        }
 
+        when (plan) {
+            is GeneratedPlan.Single -> {
                 item {
-                    Button(
-                        onClick = viewModel::goToForm,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Cambiar filtros")
+                    RecipeResultCard(plan.recipe, plan.cost)
+                }
+            }
+
+            is GeneratedPlan.Daily -> {
+                item {
+                    DayBlock(plan.menu, filters.persons, showTitle = false)
+                }
+            }
+
+            is GeneratedPlan.Weekly -> {
+                plan.days.forEach { day ->
+                    item(key = "day-${day.dayNumber}") {
+                        DayBlock(day, filters.persons, showTitle = true)
                     }
                 }
             }
         }
+
+        item {
+            Text(
+                text = "Los precios son orientativos y no incluyen ofertas ni tiendas concretas. " +
+                    "Revisa siempre los ingredientes y las etiquetas si tienes alguna alergia.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        item {
+            Button(
+                onClick = onEditFilters,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Cambiar filtros")
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayBlock(
+    day: DayMenu,
+    persons: Int,
+    showTitle: Boolean
+) {
+    // Guardem els costs per no recalcular-los a cada recomposició.
+    val breakfast = remember(day.breakfast.id, persons) {
+        CostCalculator.estimate(day.breakfast, persons)
+    }
+    val lunch = remember(day.lunch.id, persons) {
+        CostCalculator.estimate(day.lunch, persons)
+    }
+    val dinner = remember(day.dinner.id, persons) {
+        CostCalculator.estimate(day.dinner, persons)
+    }
+    val dayCost = remember(breakfast, lunch, dinner, persons) {
+        CostCalculator.combine(listOf(breakfast, lunch, dinner), persons)
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (showTitle) {
+            Text(
+                text = "Día ${day.dayNumber}",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+        } else {
+            Text(
+                text = "Menú del día",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Text(
+            text = "Coste estimado del día: " + costLabel(dayCost),
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        MealSlot("Desayuno", day.breakfast, breakfast)
+        MealSlot("Comida", day.lunch, lunch)
+        MealSlot("Cena", day.dinner, dinner)
+    }
+}
+
+@Composable
+private fun MealSlot(
+    label: String,
+    recipe: Recipe,
+    cost: CostEstimate
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = label.uppercase(),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        RecipeResultCard(recipe, cost)
     }
 }
 
@@ -117,17 +221,112 @@ private fun SummaryCard(filters: RecipeFilters) {
         ) {
             Text(
                 text = modeLabel(filters.mode),
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
             )
             Text("Personas: ${filters.persons}")
-            Text("Presupuesto: ${formatBudget(filters.budget)} €")
+            Text("Presupuesto: ${euros(filters.budget)} €")
             Text("Preferencia: ${preferenceLabel(filters.preference)}")
+
+            val allergies = filters.allergies.map { it.label } + filters.otherAllergies
+            Text(
+                text = if (allergies.isEmpty()) {
+                    "Alergias: ninguna indicada"
+                } else {
+                    "Alergias: " + allergies.joinToString(", ")
+                }
+            )
+
+            if (filters.dislikes.isNotEmpty()) {
+                Text("Evitamos: " + filters.dislikes.joinToString(", "))
+            }
         }
     }
 }
 
-private fun formatBudget(value: Double): String {
-    // Mostrem dos decimals amb coma, com fem servir habitualment en castellà.
+/**
+ * Targeta que diu si el cost és complet i si cap dins del pressupost.
+ * Mai afirmem que es compleix el pressupost si falta algun preu.
+ */
+@Composable
+private fun CostStatusCard(cost: CostEstimate, budget: Double) {
+    val complete = cost.isComplete
+    val within = complete && cost.total <= budget
+    val container = when {
+        !complete -> MaterialTheme.colorScheme.errorContainer
+        within -> MaterialTheme.colorScheme.secondaryContainer
+        else -> MaterialTheme.colorScheme.errorContainer
+    }
+    val textColor = when {
+        !complete -> MaterialTheme.colorScheme.onErrorContainer
+        within -> MaterialTheme.colorScheme.onSecondaryContainer
+        else -> MaterialTheme.colorScheme.onErrorContainer
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = container)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = "Coste estimado: " + costLabel(cost),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = textColor
+            )
+
+            when {
+                !complete -> Text(
+                    text = "No se puede confirmar el presupuesto: faltan datos de " +
+                        "${cost.unknownIngredients.size} ingrediente(s).",
+                    color = textColor
+                )
+
+                within -> Text(
+                    text = "Dentro del presupuesto indicado. Es una estimación, no una garantía.",
+                    color = textColor
+                )
+
+                else -> Text(
+                    text = "Supera el presupuesto en ${euros(cost.total - budget)} €.",
+                    color = textColor
+                )
+            }
+
+            if (cost.usedEstimates) {
+                Text(
+                    text = "Hay cantidades estimadas (cucharadas, tazas o unidades).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = textColor
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Cost total del pla, vingui d'una recepta, d'un dia o d'una setmana.
+ */
+private fun GeneratedPlan.cost(): CostEstimate {
+    return when (this) {
+        is GeneratedPlan.Single -> cost
+        is GeneratedPlan.Daily -> cost
+        is GeneratedPlan.Weekly -> cost
+    }
+}
+
+private fun costLabel(cost: CostEstimate): String {
+    return if (cost.isComplete) {
+        euros(cost.total) + " €"
+    } else {
+        "parcial " + euros(cost.total) + " €"
+    }
+}
+
+private fun euros(value: Double): String {
     return String.format("%.2f", value).replace('.', ',')
 }
 
@@ -135,7 +334,7 @@ private fun modeLabel(mode: MenuMode): String {
     return when (mode) {
         MenuMode.INDIVIDUAL -> "Receta individual"
         MenuMode.DAILY -> "Menú diario"
-        MenuMode.WEEKLY -> "Menú semanal"
+        MenuMode.WEEKLY -> "Menú semanal (7 días)"
     }
 }
 
@@ -145,7 +344,7 @@ private fun preferenceLabel(preference: DietPreference): String {
         DietPreference.MEDITERRANEAN -> "Mediterránea"
         DietPreference.VEGETARIAN -> "Vegetariana"
         DietPreference.VEGAN -> "Vegana"
-        DietPreference.HEALTHY -> "Saludable"
-        DietPreference.HIGH_PROTEIN -> "Alta en proteínas"
+        DietPreference.HEALTHY -> "Saludable (orientativo)"
+        DietPreference.HIGH_PROTEIN -> "Alta en proteínas (orientativo)"
     }
 }
