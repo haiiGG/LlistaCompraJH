@@ -1,4 +1,4 @@
-package com.example.llistadelacompraJH.ui.screens
+﻿package com.example.llistadelacompraJH.ui.screens
 
 import android.content.MutableContextWrapper
 import android.util.Patterns
@@ -235,3 +235,4 @@ private fun authErrorMessage(error: Exception): String {
         else -> "No se ha podido completar la solicitud. Inténtalo de nuevo."
     }
 }
+

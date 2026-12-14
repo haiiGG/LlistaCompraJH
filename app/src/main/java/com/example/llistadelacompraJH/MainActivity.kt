@@ -1,4 +1,4 @@
-package com.example.llistadelacompraJH
+﻿package com.example.llistadelacompraJH
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -162,16 +162,16 @@ enum class AppDestinations(
     val label: String,
     val icon: Int,
 ) {
-    HOME("Home", R.drawable.ic_home),
+    HOME("Inicio", R.drawable.ic_home),
     RECIPES("Recetas", R.drawable.ic_recipe),
-    FAVORITES("Favorites", R.drawable.ic_favorite),
+    FAVORITES("Favoritos", R.drawable.ic_favorite),
     PROFILE("Perfil", R.drawable.ic_account_box),
 }
 
 @Composable
 fun Greeting(name: String, modifier: Modifier = Modifier) {
     Text(
-        text = "Pantalla $name",
+        text = "Pantalla ",
         modifier = modifier
     )
 }
@@ -183,3 +183,4 @@ fun GreetingPreview() {
         Greeting("Android")
     }
 }
+
