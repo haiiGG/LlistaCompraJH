@@ -7,6 +7,18 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -45,8 +57,40 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             LlistaDeLaCompraJHTheme {
-                LlistaDeLaCompraJHApp()
+                // Mostramos la bienvenida al iniciar la app, sin repetirla al girar el móvil.
+                var showWelcome by rememberSaveable { mutableStateOf(savedInstanceState == null) }
+                if (showWelcome) {
+                    WelcomeScreen()
+                    LaunchedEffect(Unit) {
+                        delay(1200L)
+                        showWelcome = false
+                    }
+                } else {
+                    LlistaDeLaCompraJHApp()
+                }
             }
+        }
+    }
+}
+
+// Usamos el mismo logo y nombre que aparecen en el móvil.
+@Composable
+private fun WelcomeScreen() {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+        ) {
+            Image(
+                painter = painterResource(R.drawable.app_logo),
+                contentDescription = null,
+                modifier = Modifier.size(144.dp)
+            )
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }
@@ -149,11 +193,6 @@ private fun ShoppingListsApp(userId: String, email: String?, onSignOut: () -> Un
                     onSignOut = onSignOut,
                     modifier = Modifier.padding(innerPadding)
                 )
-                // Sección pendiente: muestra un texto de marcador.
-                AppDestinations.FAVORITES -> Greeting(
-                    name = currentDestination.label,
-                    modifier = Modifier.padding(innerPadding)
-                )
             }
         }
     }
@@ -166,7 +205,6 @@ enum class AppDestinations(
 ) {
     HOME("Inicio", R.drawable.ic_home),
     RECIPES("Recetas", R.drawable.ic_recipe),
-    FAVORITES("Favoritos", R.drawable.ic_favorite),
     PROFILE("Perfil", R.drawable.ic_account_box),
 }
 

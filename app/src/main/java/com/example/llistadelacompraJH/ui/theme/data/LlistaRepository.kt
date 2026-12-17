@@ -8,6 +8,7 @@ import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -308,6 +309,41 @@ class LlistaRepository {
     }
 
     // Helpers para obtener referencias a subcolecciones/documentos de una lista.
+    // Llegim les dues subcol·leccions del servidor i ho eliminem tot en un sol lot.
+    fun eliminarLlista(listId: String, onSuccess: () -> Unit, onFailure: (Exception) -> Unit) {
+        var step = "leer los productos"
+        items(listId).get(Source.SERVER)
+            .onSuccessTask { products ->
+                step = "leer las categorías"
+                categories(listId).get(Source.SERVER).onSuccessTask { categories ->
+                    step = "eliminar la lista y su contenido"
+                    val batch = db.batch()
+                    products.documents.forEach { batch.delete(it.reference) }
+                    categories.documents.forEach { batch.delete(it.reference) }
+                    batch.delete(listDocument(listId))
+                    batch.commit()
+                }
+            }
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { failure ->
+                android.util.Log.e("EliminarLista", "Error al $step", failure)
+                val code = (failure as? com.google.firebase.firestore.FirebaseFirestoreException)?.code
+                val detail = when (code?.name) {
+                    "PERMISSION_DENIED" -> "Revisa las reglas publicadas en Firestore."
+                    "UNAVAILABLE" -> "Comprueba la conexión a Internet e inténtalo de nuevo."
+                    else -> "Consulta EliminarLista en Logcat."
+                }
+                onFailure(IllegalStateException("Error al $step (${code?.name ?: failure.javaClass.simpleName}). $detail", failure))
+            }
+    }
+
+    // Eliminamos el producto por su ID. La lista se actualiza automáticamente.
+    fun eliminarProducte(listId: String, productId: String, onFailure: (Exception) -> Unit) {
+        items(listId).document(productId)
+            .delete()
+            .addOnFailureListener { onFailure(it) }
+    }
+
     private fun categories(listId: String) = listDocument(listId).collection("categories")
     private fun items(listId: String) = listDocument(listId).collection("items")
     private fun listDocument(listId: String) = db.collection("lists").document(listId)

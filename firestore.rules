@@ -24,6 +24,8 @@ service cloud.firestore {
     }
 
     match /lists/{listId} {
+      allow delete: if request.auth != null && request.auth.uid == resource.data.ownerId;
+
       allow get, list: if request.auth != null
         && request.auth.uid in resource.data.members;
 
@@ -51,6 +53,9 @@ service cloud.firestore {
       }
 
       match /categories/{categoryId} {
+        allow delete: if request.auth != null
+          && request.auth.uid == get(/databases/$(database)/documents/lists/$(listId)).data.ownerId
+          && !existsAfter(/databases/$(database)/documents/lists/$(listId));
         allow read: if isListMember(listId);
         allow create: if isListMember(listId)
           && request.resource.data.keys().hasOnly(['nom'])
