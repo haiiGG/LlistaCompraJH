@@ -1,3 +1,4 @@
+// Tipografía de la aplicación (estilos de texto de Material).
 package com.example.llistadelacompraJH.ui.theme
 
 import androidx.compose.material3.Typography
@@ -6,7 +7,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Set of Material typography styles to start with
+// Estilos base: por ahora solo se personaliza el texto grande del cuerpo.
 val Typography = Typography(
     bodyLarge = TextStyle(
         fontFamily = FontFamily.Default,

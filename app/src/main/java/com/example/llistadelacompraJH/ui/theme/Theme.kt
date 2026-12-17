@@ -1,4 +1,5 @@
-﻿package com.example.llistadelacompraJH.ui.theme
+﻿// Tema de la aplicación: define los esquemas de color claro/oscuro y aplica el MaterialTheme.
+package com.example.llistadelacompraJH.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -11,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
+// Esquema de color para el modo oscuro (verdes oscuros sobre fondo casi negro).
 private val DarkColorScheme = darkColorScheme(
     primary = GreenContainer,
     secondary = GreenPrimary,
@@ -18,6 +20,7 @@ private val DarkColorScheme = darkColorScheme(
     surface = Color(0xFF222A24)
 )
 
+// Esquema de color para el modo claro: paleta verde/crema de la app.
 private val LightColorScheme = lightColorScheme(
     primary = GreenPrimary,
     onPrimary = Color.White,
@@ -32,6 +35,12 @@ private val LightColorScheme = lightColorScheme(
     onSurfaceVariant = TextDark
 )
 
+/**
+ * Tema principal de la aplicación.
+ * @param darkTheme si se usa el esquema oscuro (por defecto sigue al sistema).
+ * @param dynamicColor si se usan los colores dinámicos de Android 12+ (desactivado para mantener la paleta propia).
+ * @param content contenido Compose al que se aplica el tema.
+ */
 @Composable
 fun LlistaDeLaCompraJHTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -39,6 +48,7 @@ fun LlistaDeLaCompraJHTheme(
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
+    // Elegimos el esquema según el modo y la versión de Android.
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
@@ -49,6 +59,7 @@ fun LlistaDeLaCompraJHTheme(
         else -> LightColorScheme
     }
 
+    // Aplicamos colores y tipografía a todo el contenido.
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,

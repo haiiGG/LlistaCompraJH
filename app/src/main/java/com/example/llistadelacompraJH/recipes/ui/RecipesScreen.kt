@@ -1,4 +1,5 @@
-﻿package com.example.llistadelacompraJH.recipes.ui
+﻿// Pantalla de recetas semanales: permite anotar comidas por día y guardarlas localmente.
+package com.example.llistadelacompraJH.recipes.ui
 
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
@@ -30,23 +31,28 @@ import androidx.compose.ui.unit.dp
 
 // Pantalla simple per apuntar les receptes de cada dia de la setmana.
 // Es guarda al movil amb SharedPreferences, aixi no es perd quan es tanca l'app.
+// Muestra un formulario semanal y persiste cada campo en SharedPreferences por usuario.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecipesScreen(
     userId: String,
     modifier: Modifier = Modifier
 ) {
+    // Contexto y almacenamiento local asociado al usuario actual.
     val context = LocalContext.current
     val prefs = remember(userId) {
         context.getSharedPreferences("recetas_semanales_" + userId, Context.MODE_PRIVATE)
     }
 
+    // Datos fijos de la UI: días de la semana y comidas de cada día.
     val dies = listOf("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
     val menjars = listOf("Desayuno", "Comida", "Cena")
 
+    // Estructura general de la pantalla con barra superior.
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
+            // Barra superior con el título de la sección.
             TopAppBar(
                 title = { Text("Recetas semanales", fontWeight = FontWeight.Bold) },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -56,6 +62,7 @@ fun RecipesScreen(
             )
         }
     ) { innerPadding ->
+        // Lista desplazable con la introducción y una tarjeta por día.
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -63,6 +70,7 @@ fun RecipesScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Texto introductorio de la pantalla.
             item {
                 Text(
                     text = "Apunta aquí las recetas o comidas que quieres hacer cada día.",
@@ -71,6 +79,7 @@ fun RecipesScreen(
                 )
             }
 
+            // Genera una tarjeta por cada día de la semana.
             items(dies) { dia ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -82,18 +91,22 @@ fun RecipesScreen(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        // Título del día dentro de la tarjeta.
                         Text(
                             text = dia,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
 
+                        // Campos de texto para desayuno, comida y cena de ese día.
                         menjars.forEach { menjar ->
                             val clau = dia + "_" + menjar
+                            // Estado local del campo, inicializado desde el valor guardado.
                             var text by remember(clau) {
                                 mutableStateOf(prefs.getString(clau, "") ?: "")
                             }
 
+                            // Campo editable: actualiza el estado y guarda el cambio al instante.
                             OutlinedTextField(
                                 value = text,
                                 onValueChange = {

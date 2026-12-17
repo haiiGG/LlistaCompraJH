@@ -1,4 +1,5 @@
-﻿package com.example.llistadelacompraJH.ui.screens
+﻿// Pantalla de acceso: permite iniciar sesión o crear cuenta con correo y con Google.
+package com.example.llistadelacompraJH.ui.screens
 
 import android.content.MutableContextWrapper
 import android.util.Patterns
@@ -50,8 +51,10 @@ import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.launch
 
+// Composable de login/registro: gestiona formulario, validación y autenticación con Firebase.
 @Composable
 fun LoginScreen(auth: FirebaseAuth) {
+    // Dependencias de UI y estado local del formulario.
     val activity = LocalActivity.current
     val scope = rememberCoroutineScope()
     val webClientId = stringResource(R.string.default_web_client_id)
@@ -62,6 +65,7 @@ fun LoginScreen(auth: FirebaseAuth) {
     var error by remember { mutableStateOf<String?>(null) }
     val action = if (isRegistering) "Crear cuenta" else "Iniciar sesión"
 
+    // Contenedor principal centrado y desplazable para adaptarse a pantallas pequeñas/teclado.
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -73,12 +77,14 @@ fun LoginScreen(auth: FirebaseAuth) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        // Bloque del formulario con ancho máximo para mejorar legibilidad.
         Column(
             modifier = Modifier
                 .widthIn(max = 440.dp)
                 .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Título de la app y acción actual (entrar o crear cuenta).
             Text(
                 text = "Llista de la compra JH",
                 style = MaterialTheme.typography.headlineMedium,
@@ -89,6 +95,7 @@ fun LoginScreen(auth: FirebaseAuth) {
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onBackground
             )
+            // Campo de correo electrónico.
             OutlinedTextField(
                 value = email,
                 onValueChange = {
@@ -101,6 +108,7 @@ fun LoginScreen(auth: FirebaseAuth) {
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
+            // Campo de contraseña (oculta el texto).
             OutlinedTextField(
                 value = password,
                 onValueChange = {
@@ -114,7 +122,9 @@ fun LoginScreen(auth: FirebaseAuth) {
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
+            // Mensaje de error de validación o autenticación, si existe.
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            // Botón principal: valida datos y lanza login/registro por correo.
             Button(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isSubmitting && email.isNotBlank() && password.isNotEmpty(),
@@ -133,6 +143,7 @@ fun LoginScreen(auth: FirebaseAuth) {
                             } else {
                                 auth.signInWithEmailAndPassword(address, password)
                             }
+                            // Si Firebase falla, se muestra el mensaje traducido y se habilita el formulario.
                             task.addOnFailureListener {
                                 error = authErrorMessage(it)
                                 isSubmitting = false
@@ -143,6 +154,7 @@ fun LoginScreen(auth: FirebaseAuth) {
             ) {
                 Text(if (isSubmitting) "Un momento…" else action)
             }
+            // Botón secundario: acceso con cuenta de Google mediante Credential Manager.
             OutlinedButton(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isSubmitting && activity != null,
@@ -151,6 +163,7 @@ fun LoginScreen(auth: FirebaseAuth) {
                     isSubmitting = true
                     error = null
                     scope.launch {
+                        // Obtiene el token de Google; maneja cancelaciones y errores comunes.
                         val token = try {
                             val option = GetSignInWithGoogleOption.Builder(webClientId).build()
                             val request = GetCredentialRequest.Builder()
@@ -180,6 +193,7 @@ fun LoginScreen(auth: FirebaseAuth) {
                             error = "Google no devolvió una credencial válida."
                             null
                         }
+                        // Con token válido inicia sesión en Firebase; si no, se reactiva el formulario.
                         if (token == null) {
                             isSubmitting = false
                         } else {
@@ -194,6 +208,7 @@ fun LoginScreen(auth: FirebaseAuth) {
             ) {
                 Text("Continuar con Google")
             }
+            // Alterna entre modo "iniciar sesión" y "crear cuenta".
             TextButton(
                 modifier = Modifier.align(Alignment.CenterHorizontally),
                 enabled = !isSubmitting,
@@ -209,6 +224,7 @@ fun LoginScreen(auth: FirebaseAuth) {
     }
 }
 
+// Traduce errores de autenticación con Google a mensajes claros para la UI.
 private fun googleAuthErrorMessage(error: Exception): String {
     return when {
         error is FirebaseNetworkException -> "Comprueba tu conexión a Internet y vuelve a intentarlo."
@@ -218,6 +234,7 @@ private fun googleAuthErrorMessage(error: Exception): String {
     }
 }
 
+// Traduce errores de autenticación por correo/contraseña a mensajes claros para la UI.
 private fun authErrorMessage(error: Exception): String {
     if (error is FirebaseNetworkException) {
         return "Comprueba tu conexión a Internet y vuelve a intentarlo."
@@ -235,4 +252,3 @@ private fun authErrorMessage(error: Exception): String {
         else -> "No se ha podido completar la solicitud. Inténtalo de nuevo."
     }
 }
-
