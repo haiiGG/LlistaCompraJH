@@ -30,6 +30,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
@@ -206,6 +207,15 @@ fun ShoppingListScreen(
                                     showListMenu = false
                                     listDialog = ListDialog.RENAME
                                 })
+                                if (currentList.ownerId == userId) {
+                                    DropdownMenuItem(
+                                        text = { Text("Eliminar lista", color = MaterialTheme.colorScheme.error) },
+                                        onClick = {
+                                            showListMenu = false
+                                            listDialog = ListDialog.DELETE
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
@@ -348,6 +358,13 @@ fun ShoppingListScreen(
                                         }
                                     }
                                 },
+                                // Borramos solo el producto de esta fila.
+                                onDelete = {
+                                    writeError = null
+                                    repository.eliminarProducte(listId, product.id) { failure ->
+                                        writeError = firestoreError(failure, "No se ha podido eliminar el producto.")
+                                    }
+                                },
                                 onPhotoClick = {
                                     // Guarda el producto objetivo y abre el selector de imágenes.
                                     productePerFoto = product
@@ -365,6 +382,37 @@ fun ShoppingListScreen(
     // Gestión centralizada de diálogos según la acción solicitada por el usuario.
     val closeDialog = { listDialog = null }
     when (listDialog) {
+        ListDialog.DELETE -> {
+            var deleting by remember { mutableStateOf(false) }
+            AlertDialog(
+                onDismissRequest = { if (!deleting) closeDialog() },
+                title = { Text("Eliminar lista") },
+                text = {
+                    Text("Se eliminar\u00e1 la lista \"$listName\" con todos sus productos y categor\u00edas para todos los usuarios. Esta acci\u00f3n no se puede deshacer.")
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !deleting && list?.ownerId == userId,
+                        onClick = {
+                            deleting = true
+                            repository.eliminarLlista(listId, onSuccess = {
+                                closeDialog()
+                                onBack()
+                            }, onFailure = { failure ->
+                                deleting = false
+                                closeDialog()
+                                writeError = failure.message ?: "No se ha podido eliminar la lista."
+                            })
+                        }
+                    ) {
+                        Text(if (deleting) "Eliminando..." else "Eliminar", color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(enabled = !deleting, onClick = closeDialog) { Text("Cancelar") }
+                }
+            )
+        }
         // Diálogo para crear una categoría nueva en Firestore.
         ListDialog.CATEGORY -> ListTextDialog(
             title = "Nueva categoría",
@@ -415,7 +463,7 @@ fun ShoppingListScreen(
 }
 
 // Tipos de diálogo disponibles en la pantalla.
-private enum class ListDialog { CATEGORY, SHARE, RENAME }
+private enum class ListDialog { CATEGORY, SHARE, RENAME, DELETE }
 
 // Cabecera de sección: muestra emoji, nombre de categoría y número de productos.
 @Composable
@@ -447,8 +495,31 @@ private fun ProductRow(
     categories: List<Categoria>,
     onChecked: (Boolean) -> Unit,
     onCategorySelected: (String) -> Unit,
+    onDelete: () -> Unit,
     onPhotoClick: () -> Unit
 ) {
+    // Pedimos confirmación para evitar borrar un producto por accidente.
+    var showDeleteDialog by remember(product.id) { mutableStateOf(false) }
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("Eliminar producto") },
+            text = { Text("¿Quieres eliminar ${product.nom} de la lista?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteDialog = false
+                    onDelete()
+                }) {
+                    Text("Eliminar", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) { Text("Cancelar") }
+            }
+        )
+    }
+
     // Decodifica la foto Base64 solo cuando cambia el contenido.
     val bitmap = remember(product.foto) { decodeBase64(product.foto) }
 
@@ -529,6 +600,15 @@ private fun ProductRow(
                         Icon(Icons.Default.MoreVert, contentDescription = "Mover ${product.nom}")
                     }
                 }
+            }
+
+            // La papelera abre el diálogo de confirmación.
+            IconButton(onClick = { showDeleteDialog = true }) {
+                Icon(
+                    Icons.Default.Delete,
+                    contentDescription = "Eliminar ${product.nom}",
+                    tint = MaterialTheme.colorScheme.error
+                )
             }
         }
     }
